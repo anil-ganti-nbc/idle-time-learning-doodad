@@ -11,6 +11,7 @@ export const SECRETS_STORAGE_KEY = "dau-secrets";
 export const LIVE_SESSION_KEY = "dau-live-session";
 export const ROLLBACK_STORAGE_KEY = "dau-import-rollback";
 export const PROGRESS_PERSIST_VERSION = 5;
+export const WORLD_EVIDENCE_STORAGE_KEY = "dau-world-evidence-v1";
 
 export const PERSISTENCE = {
   progress: {
@@ -48,6 +49,12 @@ export const PERSISTENCE = {
     backend: "sessionStorage" as const,
     fallback: "memory" as const,
     contains: ["in-progress lesson (quiz answers, start time)"],
+  },
+  worlds: {
+    key: WORLD_EVIDENCE_STORAGE_KEY,
+    backend: "localStorage" as const,
+    fallback: "memory" as const,
+    contains: ["observational world investigation evidence — never SRS or mastery"],
   },
   pglite: {
     backend: "in-memory / server process" as const,

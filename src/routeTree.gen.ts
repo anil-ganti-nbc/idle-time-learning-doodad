@@ -19,6 +19,8 @@ import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SessionRouteImport } from './routes/session'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TopicsRouteImport } from './routes/topics'
+import { Route as WorldsRouteImport } from './routes/worlds'
+import { Route as WorldsPlayRouteImport } from './routes/worlds_.play'
 import { Route as CourseCourseIdRouteImport } from './routes/course.$courseId'
 import { Route as LearnLessonIdRouteImport } from './routes/learn.$lessonId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -75,6 +77,16 @@ const TopicsRoute = TopicsRouteImport.update({
   path: '/topics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorldsRoute = WorldsRouteImport.update({
+  id: '/worlds',
+  path: '/worlds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorldsPlayRoute = WorldsPlayRouteImport.update({
+  id: '/worlds_/play',
+  path: '/worlds/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CourseCourseIdRoute = CourseCourseIdRouteImport.update({
   id: '/course/$courseId',
   path: '/course/$courseId',
@@ -117,6 +129,8 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn/$lessonId/quiz': typeof LearnLessonIdQuizRoute
   '/learn/$lessonId/rate': typeof LearnLessonIdRateRoute
+  '/worlds': typeof WorldsRoute
+  '/worlds/play': typeof WorldsPlayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +148,8 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn/$lessonId/quiz': typeof LearnLessonIdQuizRoute
   '/learn/$lessonId/rate': typeof LearnLessonIdRateRoute
+  '/worlds': typeof WorldsRoute
+  '/worlds/play': typeof WorldsPlayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +168,8 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn_/$lessonId/quiz': typeof LearnLessonIdQuizRoute
   '/learn_/$lessonId/rate': typeof LearnLessonIdRateRoute
+  '/worlds': typeof WorldsRoute
+  '/worlds_/play': typeof WorldsPlayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +189,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/learn/$lessonId/quiz'
     | '/learn/$lessonId/rate'
+    | '/worlds'
+    | '/worlds/play'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +208,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/learn/$lessonId/quiz'
     | '/learn/$lessonId/rate'
+    | '/worlds'
+    | '/worlds/play'
   id:
     | '__root__'
     | '/'
@@ -205,6 +227,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/learn_/$lessonId/quiz'
     | '/learn_/$lessonId/rate'
+    | '/worlds'
+    | '/worlds_/play'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +247,8 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   LearnLessonIdQuizRoute: typeof LearnLessonIdQuizRoute
   LearnLessonIdRateRoute: typeof LearnLessonIdRateRoute
+  WorldsRoute: typeof WorldsRoute
+  WorldsPlayRoute: typeof WorldsPlayRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -332,6 +358,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnLessonIdRateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/worlds': {
+      id: '/worlds'
+      path: '/worlds'
+      fullPath: '/worlds'
+      preLoaderRoute: typeof WorldsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/worlds_/play': {
+      id: '/worlds_/play'
+      path: '/worlds/play'
+      fullPath: '/worlds/play'
+      preLoaderRoute: typeof WorldsPlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -351,6 +391,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   LearnLessonIdQuizRoute: LearnLessonIdQuizRoute,
   LearnLessonIdRateRoute: LearnLessonIdRateRoute,
+  WorldsRoute: WorldsRoute,
+  WorldsPlayRoute: WorldsPlayRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

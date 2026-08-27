@@ -78,6 +78,9 @@ function HomeReady() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <Link to="/worlds" className="text-muted underline-offset-4 hover:text-fg hover:underline">
+          Investigate a World
+        </Link>
         <Link to="/about" className="text-muted no-underline hover:text-fg">
           How it works
         </Link>

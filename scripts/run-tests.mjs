@@ -42,6 +42,8 @@ const files = [
   ...under("src/lib/ai", ".test.ts"),
   ...under("src/lib/quiz", ".test.ts"),
   ...under("src/content", ".test.ts"),
+  ...under("src/worlds/tests", ".test.ts"),
+  ...under("src/practice-labs", ".test.ts"),
   ...under("scripts", ".test.mjs"),
 ].sort();
 

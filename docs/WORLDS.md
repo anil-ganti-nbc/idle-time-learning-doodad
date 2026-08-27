@@ -1,0 +1,31 @@
+# Native Worlds in Dead Air University
+
+Absorbed from [`dau-world-generator`](https://github.com/anil-ganti-nbc/dau-world-generator)
+commit `4445092f943b25be4e9265def274a41215d2197f`. That repository remains intact
+as historical provenance. **This repository is now authoritative for the World engine.**
+
+## Boundary
+
+| Concern | Owner |
+| --- | --- |
+| Routing, shell, learner identity | DAU |
+| Curriculum / concept ids | DAU |
+| Mastery, SRS, placement, progression | DAU only |
+| World definitions, RNG, generation, simulation | `src/worlds` |
+| Investigation UI/session | `src/worlds/ui` |
+| Observational completion evidence | `dau-world-evidence-v1` (not `dau-progress-v1`) |
+
+LLMs must not become the physics engine, truth oracle, or unsupervised grader.
+
+## Replay
+
+`/worlds/play?domain=cpu-memory&template=regression-diagnosis&seed=<seed>&band=<1-5>`
+
+The same coordinates regenerate the same sealed `WorldSpec`.
+
+## Practice Labs
+
+External labs still use the vendored canonical contract in `src/practice-labs`.
+Native Worlds do not launch as an external lab. They optionally emit a
+Practice-Labs-shaped result envelope (`labId: native-worlds`) so DAU can store
+lightweight evidence without growing CPU-cache fields on the generic schema.
