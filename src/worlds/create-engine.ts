@@ -1,0 +1,9 @@
+import { WorldEngine } from "./core/engine";
+import { CpuMemoryDomain } from "./domains/cpu-memory/plugin";
+
+/** Factory used by UI and tests. Always registers shipped domain plugins. */
+export function createWorldEngine(): WorldEngine {
+  const engine = new WorldEngine();
+  engine.register(new CpuMemoryDomain());
+  return engine;
+}
