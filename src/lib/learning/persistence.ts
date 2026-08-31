@@ -12,6 +12,9 @@ export const LIVE_SESSION_KEY = "dau-live-session";
 export const ROLLBACK_STORAGE_KEY = "dau-import-rollback";
 export const PROGRESS_PERSIST_VERSION = 5;
 export const WORLD_EVIDENCE_STORAGE_KEY = "dau-world-evidence-v1";
+export const PRACTICE_SESSION_STORAGE_KEY = "dau-practice-sessions-v1";
+export const PRACTICE_EVIDENCE_STORAGE_KEY = "dau-practice-evidence-v1";
+export const PRACTICE_LEARNER_STORAGE_KEY = "dau-practice-learner-v1";
 
 export const PERSISTENCE = {
   progress: {
@@ -55,6 +58,24 @@ export const PERSISTENCE = {
     backend: "localStorage" as const,
     fallback: "memory" as const,
     contains: ["observational world investigation evidence — never SRS or mastery"],
+  },
+  practiceSessions: {
+    key: PRACTICE_SESSION_STORAGE_KEY,
+    backend: "sessionStorage" as const,
+    fallback: "memory" as const,
+    contains: ["open Practice Lab launches — never SRS or mastery"],
+  },
+  practiceEvidence: {
+    key: PRACTICE_EVIDENCE_STORAGE_KEY,
+    backend: "localStorage" as const,
+    fallback: "memory" as const,
+    contains: ["untrusted Practice Lab evidence — never SRS or mastery"],
+  },
+  practiceLearner: {
+    key: PRACTICE_LEARNER_STORAGE_KEY,
+    backend: "localStorage" as const,
+    fallback: "memory" as const,
+    contains: ["anonymous device learner key for Practice Lab sessions"],
   },
   pglite: {
     backend: "in-memory / server process" as const,

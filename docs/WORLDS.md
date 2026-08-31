@@ -38,6 +38,6 @@ The SME gate on both kernel-rule inventories is pending human sign-off.
 ## Practice Labs
 
 External labs still use the vendored canonical contract in `src/practice-labs`.
-Native Worlds do not launch as an external lab. They optionally emit a
+Native Worlds do not launch as an external lab. The external handshake is documented in [ADR-0001](./ADR-0001-practice-labs-trust-boundary.md). They optionally emit a
 Practice-Labs-shaped result envelope (`labId: native-worlds`) so DAU can store
 lightweight evidence without growing CPU-cache fields on the generic schema.

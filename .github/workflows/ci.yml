@@ -23,3 +23,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Native Worlds e2e
         run: npm run worlds:e2e
+      - name: Practice Labs e2e
+        run: npm run labs:e2e

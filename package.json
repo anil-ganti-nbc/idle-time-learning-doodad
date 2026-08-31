@@ -17,6 +17,7 @@
     "curriculum:build": "node scripts/generate-curriculum.mjs",
     "worlds:fuzz": "node --experimental-strip-types --import ./scripts/register-ts.mjs src/worlds/scripts/seedfuzz.ts",
     "worlds:e2e": "node scripts/worlds-e2e.mjs",
+    "labs:e2e": "node scripts/practice-labs-e2e.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
