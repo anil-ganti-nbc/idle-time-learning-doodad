@@ -21,7 +21,19 @@ LLMs must not become the physics engine, truth oracle, or unsupervised grader.
 
 `/worlds/play?domain=cpu-memory&template=regression-diagnosis&seed=<seed>&band=<1-5>`
 
+`/worlds/play?domain=networking&template=path-diagnosis&seed=<seed>&band=<1-5>`
+
 The same coordinates regenerate the same sealed `WorldSpec`.
+
+## Domains
+
+| Domain | Template | Simulator |
+| --- | --- | --- |
+| `cpu-memory` | `regression-diagnosis` | Set-associative cache / coherence / prefetch kernels |
+| `networking` | `path-diagnosis` | Compact path-diagnosis kernel (see [NETWORKING-WORLD.md](./NETWORKING-WORLD.md)) |
+
+Networking is an educational causal simulator, not a full network emulator.
+The SME gate on both kernel-rule inventories is pending human sign-off.
 
 ## Practice Labs
 

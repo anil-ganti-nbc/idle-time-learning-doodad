@@ -10,10 +10,11 @@ after this absorption lands.
 Engine guarantees preserved:
 - deterministic seeded generation
 - byte-stable golden fixtures
-- causal simulation (cpu-memory kernels)
+- causal simulation (cpu-memory kernels; networking path-diagnosis kernel)
 - domain plugin architecture
 - independent solver validation
 - distractor / unrefutable / no-lucky-single-probe checks
 - seed-fuzz property tests
 
 LLMs must not become the physics engine, truth oracle, or unsupervised grader.
+

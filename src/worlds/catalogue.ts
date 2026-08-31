@@ -147,6 +147,83 @@ export const WORLD_CATALOGUE: WorldCatalogueEntry[] = [
     familyHint: "phase-change",
     description: "Harder non-stationary miss mix.",
   },
+  {
+    id: "nw-dash-b2-a",
+    title: "The dashboard will not load (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-01",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-icmp"],
+    familyHint: "path-diagnosis",
+    description: "A production HTTP dashboard stopped loading. Probe the simulated path; the catalogue does not name the fault.",
+  },
+  {
+    id: "nw-dash-b2-b",
+    title: "East office outage (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-02",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-dns-intro"],
+    familyHint: "path-diagnosis",
+    description: "One office cannot reach the operations dashboard. Differential probes are available.",
+  },
+  {
+    id: "nw-dash-b2-c",
+    title: "Support ticket after the change window (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-03",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-tcp-state"],
+    familyHint: "path-diagnosis",
+    description: "A change window ended. The dashboard did not come back. Diagnose from evidence.",
+  },
+  {
+    id: "nw-dash-b2-d",
+    title: "Warehouse report (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-04",
+    difficultyBand: 2,
+    conceptIds: ["net-cidr", "net-icmp"],
+    familyHint: "path-diagnosis",
+    description: "Remote warehouse cannot load the dashboard. Same seed always replays the same hidden path.",
+  },
+  {
+    id: "nw-dash-b4-a",
+    title: "The dashboard will not load (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-01",
+    difficultyBand: 4,
+    conceptIds: ["net-ip", "net-mtu"],
+    familyHint: "path-diagnosis",
+    description: "Harder path diagnosis: more alive distractors, same probe set.",
+  },
+  {
+    id: "nw-dash-b4-b",
+    title: "Conflicting rumours (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-02",
+    difficultyBand: 4,
+    conceptIds: ["net-dns-intro", "net-middlebox"],
+    familyHint: "path-diagnosis",
+    description: "Overnight notes mention resolver, firewall, cabling, and jumbo frames. Only one of them is true.",
+  },
+  {
+    id: "nw-dash-b4-c",
+    title: "NOC annex (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-03",
+    difficultyBand: 4,
+    conceptIds: ["net-icmp", "net-tcp-state"],
+    familyHint: "path-diagnosis",
+    description: "Tighter reasoning, not hidden evidence. Every probe still exists.",
+  },
 ];
 
 export function catalogueEntry(id: string): WorldCatalogueEntry | undefined {
@@ -177,7 +254,8 @@ export interface WorldSearch {
 
 export function parseWorldSearch(search: Record<string, unknown>): WorldSearch {
   const domain = typeof search.domain === "string" && search.domain ? search.domain : "cpu-memory";
-  const template = typeof search.template === "string" && search.template ? search.template : "regression-diagnosis";
+  const fallbackTemplate = domain === "networking" ? "path-diagnosis" : "regression-diagnosis";
+  const template = typeof search.template === "string" && search.template ? search.template : fallbackTemplate;
   const seed = typeof search.seed === "string" && search.seed ? search.seed : "first-world";
   const raw = search.band;
   const band = Math.min(5, Math.max(1, Math.round(Number(raw ?? 3) || 3)));

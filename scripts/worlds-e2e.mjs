@@ -62,6 +62,26 @@ try {
   if ("mastery" in parsed) fail("result must not assign mastery");
   console.log("✔ committed; practice evidence is valid JSON without mastery");
 
+  const netPlay = `${BASE}worlds/play?domain=networking&template=path-diagnosis&seed=ops-morning-01&band=2`;
+  await page.goto(netPlay, { waitUntil: "domcontentloaded" });
+  await page.locator("#actions").waitFor({ timeout: 20_000 });
+  console.log("✔ networking seeded world rendered from URL coordinates");
+  const netButtons = page.locator("#actions button");
+  const netN = Math.min(3, await netButtons.count());
+  for (let i = 0; i < netN; i++) {
+    await netButtons.nth(i).click();
+    await page.waitForTimeout(50);
+  }
+  const netObs = await page.locator("#log .obs").count();
+  if (netObs !== netN) fail(`networking: expected ${netN} observations, got ${netObs}`);
+  await page.locator("#hypotheses .hypothesis").first().click();
+  await page.locator("#commit").click();
+  await page.locator(".result-json").waitFor({ timeout: 8_000 });
+  const netJson = JSON.parse(await page.locator(".result-json").textContent());
+  if (netJson.labId !== "native-worlds") fail("networking result labId should be native-worlds");
+  if ("mastery" in netJson) fail("networking result must not assign mastery");
+  console.log("✔ networking freeze→commit records observational evidence only");
+
   if (errors.length) fail(`page errors: ${errors.join("; ")}`);
   console.log("✔ no page errors");
   await browser.close();
