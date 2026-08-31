@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handbook v0.1 fixture</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: #0c0c0e; color: #ecece8; }
+      main { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem; }
+      p { line-height: 1.55; color: #b3b3ae; }
+      button { cursor: pointer; border: 0; border-radius: 6px; padding: 0.6rem 1rem; font: inherit; }
+      .go { background: #d8c49a; color: #14120e; }
+      .muted { background: transparent; color: #ecece8; box-shadow: inset 0 0 0 1px #3a3a40; }
+      .row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+      code { font-family: ui-monospace, monospace; font-size: 0.8rem; color: #d8c49a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p style="letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.7rem; color: #8b8b86;">Clank Systems Handbook v0.1 fixture</p>
+      <h1>Scheduler fired, work never materialized</h1>
+      <p>
+        Protocol-compatible stand-in for the frozen Handbook. It reads <code>?practice=</code> the same way,
+        then <code>postMessage</code>s a <code>dau:practice-result</code> without echoing session identity —
+        exactly as v0.1 does.
+      </p>
+      <p id="launch">No launch payload.</p>
+      <div class="row">
+        <button id="complete" class="go" type="button">Reveal what the archive says</button>
+        <button id="fail" class="muted" type="button">External failure</button>
+      </div>
+    </main>
+    <script>
+      const HANDBOOK_LAB_ID = "clank-systems-handbook";
+      const started = Date.now();
+
+      function readPracticeLaunch() {
+        const raw = new URLSearchParams(window.location.search).get("practice");
+        if (!raw) return null;
+        try {
+          const normalized = raw.replace(/-/g, "+").replace(/_/g, "/");
+          const json = atob(normalized + "=".repeat((4 - (normalized.length % 4)) % 4));
+          return JSON.parse(json);
+        } catch {
+          return null;
+        }
+      }
+
+      function emitPracticeResult(input) {
+        const result = {
+          schemaVersion: 1,
+          labId: HANDBOOK_LAB_ID,
+          conceptId: input.conceptId,
+          lessonId: input.lessonId,
+          completed: input.completed,
+          attempts: 1,
+          timeSpentMs: input.timeSpentMs,
+          metadata: input.metadata,
+        };
+        if (window.opener) {
+          window.opener.postMessage({ type: "dau:practice-result", result }, "*");
+        }
+        return result;
+      }
+
+      const launch = readPracticeLaunch();
+      const conceptId = "scheduler";
+      const lessonId = "inc-materialization";
+      document.getElementById("launch").textContent = launch
+        ? "Launch payload present. Result identity stays incident-derived."
+        : "Opened without ?practice=. Complete still emits the v0.1 envelope.";
+
+      document.getElementById("complete").addEventListener("click", () => {
+        emitPracticeResult({
+          conceptId,
+          lessonId,
+          completed: true,
+          timeSpentMs: Date.now() - started,
+          metadata: { incident: "inc-materialization", frozen: true, correct: null },
+        });
+        document.getElementById("launch").textContent = "Result posted to opener.";
+      });
+      document.getElementById("fail").addEventListener("click", () => {
+        emitPracticeResult({
+          conceptId,
+          lessonId,
+          completed: false,
+          timeSpentMs: Date.now() - started,
+          metadata: { incident: "inc-materialization", frozen: false, correct: null },
+        });
+        document.getElementById("launch").textContent = "Failure posted to opener.";
+      });
+    </script>
+  </body>
+</html>

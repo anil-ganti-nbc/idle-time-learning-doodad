@@ -25,6 +25,10 @@ const STEPS = [
     title: "AI is optional",
     body: "The seeded university is complete. Generation is an off-by-default extra, not a requirement for study.",
   },
+  {
+    title: "External labs do not grade you",
+    body: "A Practice Lab can report that you practised. DAU records that as evidence. Mastery and reviews still come only from DAU quizzes and self-ratings.",
+  },
 ];
 
 export function HowItWorks({ className }: { className?: string }) {

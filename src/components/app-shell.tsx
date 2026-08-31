@@ -9,6 +9,7 @@ const NAV = [
   { to: "/history", label: "History" },
   { to: "/reviews", label: "Reviews" },
   { to: "/worlds", label: "Worlds" },
+  { to: "/labs", label: "Labs" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
