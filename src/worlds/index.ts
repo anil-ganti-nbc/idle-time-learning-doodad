@@ -9,6 +9,7 @@
 export { WorldEngine, ENGINE_VERSION, sessionMetadata, UnknownDomainError, WorldGenerationError } from "./core/engine";
 export * from "./core/index";
 export { CpuMemoryDomain, DOMAIN_ID as CPU_MEMORY_DOMAIN_ID, DOMAIN_VERSION, TEMPLATE_ID } from "./domains/cpu-memory/plugin";
+export { NetworkingDomain, DOMAIN_ID as NETWORKING_DOMAIN_ID, DOMAIN_VERSION as NETWORKING_DOMAIN_VERSION, TEMPLATE_ID as NETWORKING_TEMPLATE_ID } from "./domains/networking/plugin";
 export { createWorldEngine } from "./create-engine";
 export { WORLD_CATALOGUE, catalogueEntry, worldHref, parseWorldSearch, type WorldCatalogueEntry } from "./catalogue";
 export {
