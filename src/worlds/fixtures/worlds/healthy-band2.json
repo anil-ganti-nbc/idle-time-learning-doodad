@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "templateId": "networking/path-diagnosis",
+  "title": "One Service, Many Theories",
+  "domainId": "networking",
+  "concepts": [
+    {
+      "id": "net-ip",
+      "tier": 1
+    },
+    {
+      "id": "net-icmp",
+      "tier": 1
+    },
+    {
+      "id": "net-layering",
+      "tier": 1
+    }
+  ],
+  "prerequisiteConceptIds": [
+    "net-ip",
+    "net-icmp"
+  ],
+  "objective": "Diagnose why the dashboard path failed by probing the simulated network, then commit to exactly one root cause.",
+  "seed": "golden-net-healthy-2-24",
+  "difficulty": {
+    "band": 2,
+    "relevantVariables": 5,
+    "distractorHypotheses": 2,
+    "causalDepth": 2,
+    "observability": 0.74,
+    "minInvestigations": 2
+  },
+  "briefing": "A user in the remote warehouse cannot open the operations dashboard at dash.ops.test.\n\nThe client under investigation is supposed to reach dash.ops.test on TCP/443. An alternate service exists for differential checks.\n\nInspect the path, gather discriminating evidence, and commit to one root cause.",
+  "hidden": {
+    "causeId": "healthy",
+    "parameters": {
+      "client": {
+        "iface": "eth0",
+        "ifaceUp": true,
+        "ip": "192.168.10.28",
+        "prefixLen": 24,
+        "defaultRoute": "192.168.10.1",
+        "dnsServer": "192.168.10.53"
+      },
+      "nodes": [
+        {
+          "id": "gateway",
+          "role": "gateway",
+          "ip": "192.168.10.1",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "dns",
+          "role": "dns",
+          "ip": "192.168.10.53",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "router",
+          "role": "router",
+          "ip": "198.51.100.1",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "target",
+          "role": "service",
+          "ip": "203.0.113.89",
+          "up": true,
+          "tcpPorts": {
+            "443": "open"
+          }
+        },
+        {
+          "id": "alt",
+          "role": "service",
+          "ip": "203.0.113.94",
+          "up": true,
+          "tcpPorts": {
+            "443": "open"
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": "client-gateway",
+          "a": "client",
+          "b": "gateway",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "client-dns",
+          "a": "client",
+          "b": "dns",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "gateway-dns",
+          "a": "gateway",
+          "b": "dns",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "gateway-router",
+          "a": "gateway",
+          "b": "router",
+          "latencyMs": 8,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "router-target",
+          "a": "router",
+          "b": "target",
+          "latencyMs": 12,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "router-alt",
+          "a": "router",
+          "b": "alt",
+          "latencyMs": 12,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        }
+      ],
+      "firewall": [],
+      "dns": {
+        "records": {
+          "dash.ops.test": "203.0.113.89",
+          "status.ops.test": "203.0.113.94"
+        },
+        "nxdomain": []
+      },
+      "hostname": "dash.ops.test",
+      "altHostname": "status.ops.test",
+      "targetId": "target",
+      "altId": "alt",
+      "targetPort": 443,
+      "pingSampleSize": 10,
+      "lossSeed": "loss-608706",
+      "familyId": "healthy",
+      "variantLabel": "nominal"
+    }
+  },
+  "actions": [
+    {
+      "id": "interfaces",
+      "kind": "inspect",
+      "label": "Show interfaces",
+      "description": "Link state, address, and prefix on the client NIC."
+    },
+    {
+      "id": "routes",
+      "kind": "inspect",
+      "label": "Show route table",
+      "description": "Local subnet and default route as installed on the client."
+    },
+    {
+      "id": "ping-gateway",
+      "kind": "measure",
+      "label": "Ping gateway",
+      "description": "ICMP echo to the configured default next hop."
+    },
+    {
+      "id": "ping-ip",
+      "kind": "measure",
+      "label": "Ping target IP",
+      "description": "ICMP echo sample to the service address (not the hostname)."
+    },
+    {
+      "id": "dns-lookup",
+      "kind": "measure",
+      "label": "DNS lookup",
+      "description": "Resolve the service hostname via the configured resolver."
+    },
+    {
+      "id": "ping-hostname",
+      "kind": "measure",
+      "label": "Ping hostname",
+      "description": "Resolve, then ICMP echo to whatever address DNS returned."
+    },
+    {
+      "id": "traceroute",
+      "kind": "measure",
+      "label": "Traceroute to target",
+      "description": "Hop-by-hop ICMP TTL sketch toward the service address."
+    },
+    {
+      "id": "tcp-connect",
+      "kind": "measure",
+      "label": "TCP connect",
+      "description": "TCP handshake to the service port on the target and the alternate host."
+    },
+    {
+      "id": "http-probe",
+      "kind": "run",
+      "label": "HTTP probe by hostname",
+      "description": "Resolve the dashboard name, handshake, then a large GET."
+    },
+    {
+      "id": "mtu-probe",
+      "kind": "measure",
+      "label": "Path MTU probe",
+      "description": "Small vs DF-large ICMP echo to the target address."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "packet-loss",
+      "label": "Path packet loss",
+      "detail": "The path to the target forwards, but a configured fraction of ICMP echo samples are dropped. TCP in this model still completes (retries are not simulated); the loss signal is the ping sample.",
+      "isTrue": false
+    },
+    {
+      "id": "remote-host-unreach",
+      "label": "Remote host unreachable",
+      "detail": "Local addressing, the default route, the gateway, and DNS are healthy, but the target host itself does not answer. Traceroute dies at the last hop.",
+      "isTrue": false
+    },
+    {
+      "id": "healthy",
+      "label": "Path is healthy",
+      "detail": "Every modelled layer — interface, addressing, default route, gateway, DNS, IP reachability, TCP port, and path MTU — succeeds. The reported outage is outside this network path.",
+      "isTrue": true
+    }
+  ],
+  "solution": {
+    "correctHypothesisId": "healthy",
+    "discriminatingActions": [
+      "ping-ip",
+      "http-probe"
+    ],
+    "explanation": "Every modelled layer — interface, addressing, default route, gateway, DNS, IP reachability, TCP port, and path MTU — succeeds. The reported outage is outside this network path."
+  },
+  "meta": {
+    "generatedAt": "generated",
+    "domainVersion": "1.0.0",
+    "engineVersion": "0.1.0"
+  }
+}

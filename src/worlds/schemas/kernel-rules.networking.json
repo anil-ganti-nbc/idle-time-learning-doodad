@@ -1,0 +1,174 @@
+{
+  "$schema": "./kernel-rules.schema.json",
+  "domainId": "networking",
+  "domainVersion": "1.0.0",
+  "templateId": "path-diagnosis",
+  "inventoryVersion": 1,
+  "status": "PENDING_SME_REVIEW",
+  "smeGate": {
+    "reviewer": null,
+    "reviewedAt": null,
+    "verdict": "PENDING",
+    "notes": "AI technical pre-review recorded in kernel-rules.networking.prereview.json. Domain remains LOCKED for any claim of certified production physics until a HUMAN reviewer sets smeGate.reviewer/reviewedAt and verdict SIGNED_OFF. An AI must never write its own name into smeGate."
+  },
+  "technicalPreReview": {
+    "reviewerKind": "AI_PRE_REVIEW",
+    "reviewedAt": "2026-08-31",
+    "inventoryVersionReviewed": 1,
+    "dispositionsFile": "schemas/kernel-rules.networking.prereview.json",
+    "authority": "PREPARES evidence only; cannot certify teaching physics as human-reviewed."
+  },
+  "rules": [
+    {
+      "id": "iface-gate",
+      "title": "Administratively down interface emits no frames",
+      "kernel": "src/worlds/domains/networking/sim.ts:sendPacket",
+      "claim": "If client.ifaceUp is false, every sendPacket returns iface-down before routing, DNS, or transport.",
+      "realWorldBasis": "A down NIC sends nothing. Real stacks still expose addresses and routes in config, which this model also does.",
+      "provenance": "grounded-abstraction",
+      "confidence": "high",
+      "affectsChannels": ["interfaces", "ping-gateway", "ping-ip", "dns-lookup", "tcp-connect", "http-probe"],
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "on-link-prefix",
+      "title": "On-link test is (ip & mask) equality",
+      "kernel": "src/worlds/domains/networking/sim.ts:onLink",
+      "claim": "A destination is on-link iff it shares the client prefix. A default next hop that fails this test is unusable (no-route).",
+      "realWorldBasis": "Standard connected-route / ARP-on-link rule for IPv4. No proxy-ARP, no /31 point-to-point special case.",
+      "provenance": "grounded-abstraction",
+      "confidence": "high",
+      "affectsChannels": ["interfaces", "routes", "ping-gateway", "ping-ip"],
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "default-route-required",
+      "title": "Remote prefixes need a default route",
+      "kernel": "src/worlds/domains/networking/sim.ts:pathTo",
+      "claim": "If dest is not on-link and defaultRoute is null, pathTo returns null and probes report no-route. On-link LAN destinations (gateway, local DNS) still work.",
+      "realWorldBasis": "Host routing table 0.0.0.0/0. Real hosts may have more-specific routes; this topology has only connected + default.",
+      "provenance": "deliberate-simplification",
+      "confidence": "high-direction-low-boundaries",
+      "affectsChannels": ["routes", "ping-ip", "traceroute", "tcp-connect"],
+      "diagnosticHeuristicTrained": "LAN works + remote no-route + missing default ⇒ missing default route (model-sized table, not a full FIB).",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "gateway-must-answer",
+      "title": "Forwarded packets die if the next hop is down or not present",
+      "kernel": "src/worlds/domains/networking/sim.ts:sendPacket",
+      "claim": "When the configured next hop node is down or the address has no node, forwarded traffic times out. On-link DNS does not traverse the gateway.",
+      "realWorldBasis": "First-hop failure. ARP timeout / dead gateway. Local L2 peers remain reachable.",
+      "provenance": "grounded-abstraction",
+      "confidence": "high",
+      "affectsChannels": ["ping-gateway", "ping-ip", "traceroute", "dns-lookup"],
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "dns-is-a-packet",
+      "title": "Hostname actions require a delivered UDP/53 query",
+      "kernel": "src/worlds/domains/networking/sim.ts:dnsLookup",
+      "claim": "DNS lookup is sendPacket(UDP/53) to the configured resolver, then a zone walk. A down resolver yields timeout; NXDOMAIN/wrong A are answers, not timeouts. Ping-by-IP never consults DNS.",
+      "realWorldBasis": "Stub resolver behaviour. No search domains, no DNSSEC, no cache, one resolver.",
+      "provenance": "deliberate-simplification",
+      "confidence": "high-direction-low-boundaries",
+      "affectsChannels": ["dns-lookup", "ping-hostname", "http-probe"],
+      "diagnosticHeuristicTrained": "IP works + hostname fails ⇒ look at DNS before blaming the service (safe heuristic; this model has one stub resolver).",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "rst-vs-drop",
+      "title": "Closed port RSTs; firewall silent-drops",
+      "kernel": "src/worlds/domains/networking/sim.ts:tcpConnect",
+      "claim": "Delivered TCP to a closed port returns refused (RST). A matching firewall rule at an intermediate node returns filtered (no response). ICMP echo is not matched by the TCP/443 drop rule.",
+      "realWorldBasis": "Classic refused vs filtered distinction. Real firewalls may reject with ICMP admin-prohibited; this model only silent-drops.",
+      "provenance": "deliberate-simplification",
+      "confidence": "high-direction-low-boundaries",
+      "affectsChannels": ["tcp-connect", "http-probe", "ping-ip"],
+      "diagnosticHeuristicTrained": "Ping ok + TCP refused ⇒ closed port; ping ok + TCP timeout + other TCP still open ⇒ filter. MODEL-ONLY: no reject-with-icmp.",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "icmp-loss-samples",
+      "title": "Configured loss applies to ICMP echo samples, not TCP/UDP control",
+      "kernel": "src/worlds/domains/networking/sim.ts:icmpLost",
+      "claim": "Link.loss selects a seeded, exact-count subset of ping sample sequence numbers to drop. TCP SYN, DNS UDP, and HTTP payload are not subject to that loss. Diagnosis of packet-loss is the ping loss percentage.",
+      "realWorldBasis": "Real loss affects every protocol. This is a pedagogical isolation so packet-loss does not randomly impersonate firewall or DNS failures.",
+      "provenance": "pedagogical-fiction",
+      "confidence": "direction-only",
+      "affectsChannels": ["ping-ip", "ping-gateway", "mtu-probe"],
+      "diagnosticHeuristicTrained": "Read ping loss% as the loss signal in this world; do not treat a successful TCP handshake as proof of zero loss on real paths.",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "pmtud-blackhole",
+      "title": "DF packets larger than hop MTU drop with no ICMP too-big",
+      "kernel": "src/worlds/domains/networking/sim.ts:sendPacket",
+      "claim": "If pkt.size > link.mtu and pkt.df, the packet is dropped. When link.blackhole is true there is no ICMP fragmentation-needed. Small ping and TCP SYN still succeed; HTTP payload (1450) and large ping (1472) fail on a 1400 blackhole.",
+      "realWorldBasis": "Classic PMTUD blackhole. Real TCP may reduce MSS via other signals; this model stalls the large GET.",
+      "provenance": "grounded-abstraction",
+      "confidence": "high-direction-low-magnitude",
+      "affectsChannels": ["mtu-probe", "http-probe", "ping-ip", "tcp-connect"],
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "ttl-sketch",
+      "title": "Traceroute is an ICMP TTL sketch, not TCP traceroute",
+      "kernel": "src/worlds/domains/networking/sim.ts:traceroute",
+      "claim": "Each TTL probes sendPacket with that cap. A live hop whose address is not the destination returns ttl-exceeded. A down hop returns * . Missing default aborts with no-route. TCP-only firewalls do not appear on this ICMP sketch.",
+      "realWorldBasis": "ICMP traceroute. Real networks rate-limit time-exceeded and may block ICMP entirely.",
+      "provenance": "deliberate-simplification",
+      "confidence": "medium",
+      "affectsChannels": ["traceroute"],
+      "diagnosticHeuristicTrained": "ICMP traceroute completing does not prove TCP/443 is open (use tcp-connect).",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "http-is-stacked",
+      "title": "HTTP-by-hostname is DNS then TCP then a large GET",
+      "kernel": "src/worlds/domains/networking/sim.ts:httpGet",
+      "claim": "httpGet resolves the name, tcpConnects to the resolved address, then sendPackets a 1450-byte DF payload. Failures surface at the first broken layer (resolve / connect / stall / 200).",
+      "realWorldBasis": "Browser-shaped stack without TLS, HTTP/2, or redirects. 200 means 'the modelled path delivered an application probe', not a real origin.",
+      "provenance": "deliberate-simplification",
+      "confidence": "high-direction-low-boundaries",
+      "affectsChannels": ["http-probe"],
+      "diagnosticHeuristicTrained": "Hostname HTTP failure is not one cause — read which layer of the stacked probe broke.",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "compact-topology",
+      "title": "Five-role compact topology, not the Internet",
+      "kernel": "src/worlds/domains/networking/construct.ts:healthyTopology",
+      "claim": "Every world is client—gateway—router—target with on-link DNS and an alternate service. There is no NAT, BGP, IPv6, or multi-path.",
+      "realWorldBasis": "Teaching topology. Real outages often involve those omitted layers.",
+      "provenance": "pedagogical-fiction",
+      "confidence": "methodology-disclosed",
+      "affectsChannels": ["traceroute", "ping-ip", "tcp-connect"],
+      "diagnosticHeuristicTrained": "Treat hop 1/2/3 as local gw / ISP hop / service in THIS lab, not as a real traceroute of the public Internet.",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    },
+    {
+      "id": "seeded-determinism",
+      "title": "Loss masks and topology octets are seeded",
+      "kernel": "src/worlds/domains/networking/sim.ts:icmpLost + construct.ts:healthyTopology",
+      "claim": "The same domain/template/seed/band tuple reproduces topology, hidden fault, every probe, and the solver conclusion. No Math.random, no wall clock, no host sockets.",
+      "realWorldBasis": "Lab reproducibility. Real networks are not replayable from a string seed.",
+      "provenance": "pedagogical-fiction",
+      "confidence": "methodology-disclosed",
+      "affectsChannels": ["ping-ip", "mtu-probe"],
+      "diagnosticHeuristicTrained": "Replay the seed instead of re-rolling reality; this is a simulator guarantee, not a production property.",
+      "smeReview": { "verdict": "PENDING", "reviewerNote": null }
+    }
+  ],
+  "notModeled": [
+    "IPv6, NAT, DHCP, ARP timeout timing, VLANs, Wi-Fi",
+    "BGP, OSPF, policy routing, ECMP, asymmetric return paths",
+    "TCP retransmission, congestion control, TLS, HTTP/2, QUIC",
+    "DNS search lists, DNSSEC, anycast, recursive vs authoritative split beyond one stub resolver",
+    "ICMP fragmentation-needed (PMTUD blackhole is silent by design)",
+    "Stateful firewalls, connection tracking, NAT hairpinning",
+    "Host routing of more-specific prefixes beyond connected + default",
+    "Packet-loss application to TCP/UDP (loss is an ICMP-sample instrument)",
+    "Actual sockets, browser Network APIs, or the sandbox host network"
+  ]
+}

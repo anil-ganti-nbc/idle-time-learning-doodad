@@ -31,6 +31,19 @@ try {
   await page.getByText("Investigate a system").first().waitFor({ timeout: 20_000 });
   console.log("✔ catalogue rendered");
 
+  const domainSelect = page.locator('select[name="domain"]');
+  const templateSelect = page.locator('select[name="template"]');
+  await domainSelect.waitFor({ timeout: 10_000 });
+  const optionValues = async (loc) => loc.locator("option").evaluateAll((opts) => opts.map((o) => o.value));
+  const cpuTemplates = await optionValues(templateSelect);
+  if (cpuTemplates.includes("path-diagnosis")) fail("cpu-memory launcher offered path-diagnosis");
+  if (!cpuTemplates.includes("regression-diagnosis")) fail("cpu-memory launcher missing regression-diagnosis");
+  await domainSelect.selectOption("networking");
+  const netTemplates = await optionValues(templateSelect);
+  if (netTemplates.includes("regression-diagnosis")) fail("networking launcher offered regression-diagnosis");
+  if (!netTemplates.includes("path-diagnosis")) fail("networking launcher missing path-diagnosis");
+  console.log("✔ launcher offers only valid domain/template pairs");
+
   const play = `${BASE}worlds/play?domain=cpu-memory&template=regression-diagnosis&seed=first-world&band=3`;
   await page.goto(play, { waitUntil: "domcontentloaded" });
   await page.locator("#actions").waitFor({ timeout: 20_000 });
@@ -61,6 +74,26 @@ try {
   if (parsed.labId !== "native-worlds") fail("result labId should be native-worlds");
   if ("mastery" in parsed) fail("result must not assign mastery");
   console.log("✔ committed; practice evidence is valid JSON without mastery");
+
+  const netPlay = `${BASE}worlds/play?domain=networking&template=path-diagnosis&seed=ops-morning-01&band=2`;
+  await page.goto(netPlay, { waitUntil: "domcontentloaded" });
+  await page.locator("#actions").waitFor({ timeout: 20_000 });
+  console.log("✔ networking seeded world rendered from URL coordinates");
+  const netButtons = page.locator("#actions button");
+  const netN = Math.min(3, await netButtons.count());
+  for (let i = 0; i < netN; i++) {
+    await netButtons.nth(i).click();
+    await page.waitForTimeout(50);
+  }
+  const netObs = await page.locator("#log .obs").count();
+  if (netObs !== netN) fail(`networking: expected ${netN} observations, got ${netObs}`);
+  await page.locator("#hypotheses .hypothesis").first().click();
+  await page.locator("#commit").click();
+  await page.locator(".result-json").waitFor({ timeout: 8_000 });
+  const netJson = JSON.parse(await page.locator(".result-json").textContent());
+  if (netJson.labId !== "native-worlds") fail("networking result labId should be native-worlds");
+  if ("mastery" in netJson) fail("networking result must not assign mastery");
+  console.log("✔ networking freeze→commit records observational evidence only");
 
   if (errors.length) fail(`page errors: ${errors.join("; ")}`);
   console.log("✔ no page errors");

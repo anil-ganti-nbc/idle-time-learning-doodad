@@ -11,6 +11,12 @@ import { dirname, join } from "node:path";
 import { WorldEngine, WorldGenerationError } from "../core/engine.ts";
 import { CpuMemoryDomain, DOMAIN_VERSION } from "../domains/cpu-memory/plugin.ts";
 import { FAMILIES, SOLVER_SUPPORTED, type FamilyId } from "../domains/cpu-memory/families.ts";
+import { NetworkingDomain, DOMAIN_VERSION as NET_VERSION } from "../domains/networking/plugin.ts";
+import {
+  FAMILIES as NET_FAMILIES,
+  SOLVER_SUPPORTED as NET_SUPPORTED,
+  type FamilyId as NetFamilyId,
+} from "../domains/networking/families.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "..", "fixtures", "worlds");
@@ -77,3 +83,63 @@ const manifest = {
 };
 writeFileSync(join(outDir, "..", "domain-manifest.cpu-memory.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log("wrote domain manifest");
+
+const netEngine = new WorldEngine();
+netEngine.register(new NetworkingDomain());
+
+function findNetWorld(cause: NetFamilyId, band: number): { seed: string; spec: ReturnType<WorldEngine["generate"]> } {
+  const prefix = `golden-net-${cause}-${band}`;
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const seed = `${prefix}-${attempt}`;
+    try {
+      const spec = netEngine.generate({
+        domainId: "networking",
+        templateId: "path-diagnosis",
+        seed,
+        difficultyBand: band,
+      });
+      if (spec.hidden.causeId === cause) return { seed, spec };
+    } catch (e) {
+      if (!(e instanceof WorldGenerationError)) throw e;
+    }
+  }
+  throw new Error(`no seed produced solvable ${cause} at band ${band}`);
+}
+
+const netOut = join(here, "..", "fixtures", "worlds");
+for (const cause of NET_FAMILIES.map((f) => f.id).filter((id) => NET_SUPPORTED.has(id))) {
+  for (const band of [2, 4]) {
+    const { seed, spec } = findNetWorld(cause as NetFamilyId, band as 1 | 2 | 3 | 4 | 5);
+    const file = join(netOut, `${cause}-band${band}.json`);
+    writeFileSync(file, JSON.stringify(spec, null, 2) + "\n");
+    console.log("wrote", file, `(seed ${seed})`);
+  }
+}
+
+const netManifest = {
+  domainId: "networking",
+  version: NET_VERSION,
+  name: "Networking path diagnosis",
+  description:
+    "Educational causal simulator of a compact network path. All evidence is produced by the networking kernel over hidden state. Not a packet-level Internet emulator.",
+  causes: NET_FAMILIES.map((f) => ({ id: f.id, label: f.label })),
+  templates: [
+    {
+      templateId: "path-diagnosis",
+      modes: ["diagnostic"],
+      difficultyBands: [1, 2, 3, 4, 5],
+      conceptIds: [
+        "net-ip",
+        "net-cidr",
+        "net-icmp",
+        "net-dns-intro",
+        "net-tcp-state",
+        "net-mtu",
+        "net-middlebox",
+      ],
+    },
+  ],
+};
+writeFileSync(join(outDir, "..", "domain-manifest.networking.json"), JSON.stringify(netManifest, null, 2) + "\n");
+console.log("wrote networking domain manifest");
+

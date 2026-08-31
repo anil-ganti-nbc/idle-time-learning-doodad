@@ -1,0 +1,80 @@
+{
+  "domainId": "networking",
+  "version": "1.0.0",
+  "name": "Networking path diagnosis",
+  "description": "Educational causal simulator of a compact network path. All evidence is produced by the networking kernel over hidden state. Not a packet-level Internet emulator.",
+  "causes": [
+    {
+      "id": "healthy",
+      "label": "Path is healthy"
+    },
+    {
+      "id": "interface-down",
+      "label": "Client interface down"
+    },
+    {
+      "id": "wrong-subnet",
+      "label": "Wrong local addressing"
+    },
+    {
+      "id": "missing-default-route",
+      "label": "Missing default route"
+    },
+    {
+      "id": "unreachable-gateway",
+      "label": "Gateway unreachable"
+    },
+    {
+      "id": "dns-resolver-down",
+      "label": "DNS resolver unavailable"
+    },
+    {
+      "id": "dns-record-bad",
+      "label": "DNS name or record failure"
+    },
+    {
+      "id": "remote-host-unreach",
+      "label": "Remote host unreachable"
+    },
+    {
+      "id": "port-closed",
+      "label": "Target port closed"
+    },
+    {
+      "id": "firewall-block",
+      "label": "Path firewall drop"
+    },
+    {
+      "id": "packet-loss",
+      "label": "Path packet loss"
+    },
+    {
+      "id": "mtu-blackhole",
+      "label": "Path MTU blackhole"
+    }
+  ],
+  "templates": [
+    {
+      "templateId": "path-diagnosis",
+      "modes": [
+        "diagnostic"
+      ],
+      "difficultyBands": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "conceptIds": [
+        "net-ip",
+        "net-cidr",
+        "net-icmp",
+        "net-dns-intro",
+        "net-tcp-state",
+        "net-mtu",
+        "net-middlebox"
+      ]
+    }
+  ]
+}

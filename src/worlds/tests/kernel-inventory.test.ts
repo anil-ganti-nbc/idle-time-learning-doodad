@@ -151,3 +151,68 @@ describe("kernel-rule inventory (SME gate)", () => {
     assert.ok(inventory.rules.some((r) => r.id.includes("capacity")));
   });
 });
+
+describe("kernel-rule inventory (networking SME gate)", () => {
+  const netPath = join(schemaDir, "kernel-rules.networking.json");
+  const net: Inventory = JSON.parse(readFileSync(netPath, "utf-8"));
+
+  it("exists for networking and names the current domain version", () => {
+    assert.equal(net.domainId, "networking");
+    assert.match(net.domainVersion, /^\d+\.\d+\.\d+$/);
+  });
+
+  it("inventories rules that touch every observation channel", () => {
+    const channels = new Set<string>(net.rules.flatMap((r) => r.affectsChannels));
+    for (const ch of ["interfaces", "routes", "ping-ip", "dns-lookup", "tcp-connect", "http-probe", "mtu-probe", "traceroute"]) {
+      assert.ok(channels.has(ch), `channel ${ch} not covered by any inventoried rule`);
+    }
+  });
+
+  it("every rule carries provenance + review record; fictions declare their trained heuristic", () => {
+    const validProvenance = new Set([
+      "grounded-abstraction",
+      "deliberate-simplification",
+      "pedagogical-fiction",
+      "unknown-disputed",
+    ]);
+    const ids = new Set<string>();
+    for (const r of net.rules) {
+      assert.ok(!ids.has(r.id), `duplicate rule id ${r.id}`);
+      ids.add(r.id);
+      assert.ok(validProvenance.has(r.provenance), `${r.id}: bad provenance ${r.provenance}`);
+      assert.ok(r.kernel.includes(".ts"), `${r.id}: kernel location should point at code`);
+      if (["pedagogical-fiction", "deliberate-simplification"].includes(r.provenance)) {
+        assert.ok(r.diagnosticHeuristicTrained, `${r.id}: simplification/fiction must declare diagnosticHeuristicTrained`);
+      }
+      assert.ok(["PENDING", "PASS", "REWORD", "RETUNE", "REMOVE"].includes(r.smeReview.verdict));
+    }
+    assert.ok(ids.size >= 10, `expected >=10 inventoried rules, found ${ids.size}`);
+  });
+
+  it("no rule claims PASS while the human reviewer field is unset", () => {
+    for (const r of net.rules) {
+      if (["PASS", "REWORD", "RETUNE", "REMOVE"].includes(r.smeReview.verdict)) {
+        assert.ok(net.smeGate.reviewer, `${r.id}: rule reviewed but smeGate.reviewer is null`);
+        assert.ok(net.smeGate.reviewedAt, `${r.id}: reviewed rule missing smeGate.reviewedAt`);
+      }
+    }
+  });
+
+  it("gate status is consistent with per-rule verdicts", () => {
+    const pending = net.rules.filter((r) => r.smeReview.verdict === "PENDING").length;
+    assert.ok(["PENDING_SME_REVIEW", "IN_REVIEW"].includes(net.status), `unexpected status ${net.status}`);
+    assert.notEqual(net.smeGate.verdict, "SIGNED_OFF");
+    assert.equal(net.smeGate.reviewer, null);
+    assert.equal(pending, net.rules.length);
+    const pre = JSON.parse(readFileSync(join(schemaDir, "kernel-rules.networking.prereview.json"), "utf-8")) as {
+      reviewerKind: string;
+      dispositions: Array<{ id: string }>;
+    };
+    assert.equal(pre.reviewerKind, "AI_PRE_REVIEW");
+    assert.equal(pre.dispositions.length, net.rules.length);
+  });
+
+  it("documents what is NOT modelled", () => {
+    assert.ok(Array.isArray(net.notModeled) && net.notModeled.length >= 5);
+  });
+});

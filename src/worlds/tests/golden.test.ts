@@ -17,8 +17,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { WorldEngine } from "../core/engine.ts";
-import { CpuMemoryDomain } from "../domains/cpu-memory/plugin.ts";
+import { createWorldEngine } from "../create-engine.ts";
 import { validateWorldStructure } from "../core/validate.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -44,8 +43,7 @@ describe("golden worlds", () => {
   for (const fx of fixtures) {
     it(`${fx.name} matches regeneration from its seed`, () => {
       const spec = JSON.parse(fx.json);
-      const engine = new WorldEngine();
-      engine.register(new CpuMemoryDomain());
+      const engine = createWorldEngine();
       const [domainId, templateId] = spec.templateId.split("/");
       const regenerated = engine.generate({
         domainId,
@@ -60,7 +58,9 @@ describe("golden worlds", () => {
       const spec = JSON.parse(fx.json);
       const issues = validateWorldStructure(spec);
       assert.equal(issues.filter((i) => i.severity === "error").length, 0);
-      const plugin = new CpuMemoryDomain();
+      const engine = createWorldEngine();
+      const plugin = engine.plugin(spec.domainId);
+      assert.ok(plugin, `missing plugin ${spec.domainId}`);
       const observations = spec.solution.discriminatingActions.map((id: string, n: number) =>
         plugin.observe(spec.hidden, id, n),
       );

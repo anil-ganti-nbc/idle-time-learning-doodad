@@ -2,6 +2,9 @@
  * Observational World evidence. Stored separately from dau-progress-v1 so a
  * World completion cannot mutate SRS, mastery, or quiz ratios.
  */
+import { worldCoordinateKey } from "./catalogue";
+
+
 export const WORLD_EVIDENCE_KEY = "dau-world-evidence-v1";
 
 export interface WorldEvidenceRecord {
@@ -53,6 +56,12 @@ export function recordWorldEvidence(record: WorldEvidenceRecord): WorldEvidenceS
   }
   return state;
 }
+
+/** Completed Worlds keyed by canonical coordinates (domain/template#seed@band). */
+export function completedWorldKeys(state: WorldEvidenceState = loadWorldEvidence()): Set<string> {
+  return new Set(state.records.filter((r) => r.completed).map((r) => worldCoordinateKey(r)));
+}
+
 
 /** Compile-time + runtime guard: this module never imports progress/SRS. */
 export function worldEvidenceDoesNotTouchSrs(): true {

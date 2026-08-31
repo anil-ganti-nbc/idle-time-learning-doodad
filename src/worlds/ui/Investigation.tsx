@@ -14,6 +14,16 @@ const ACTION_COST: Record<string, number> = {
   "coherence-probe": 1,
   "prefetch-audit": 1,
   "prefetch-off-run": 2,
+  interfaces: 0,
+  routes: 0,
+  "ping-gateway": 1,
+  "ping-ip": 1,
+  "dns-lookup": 1,
+  "ping-hostname": 1,
+  traceroute: 1,
+  "tcp-connect": 1,
+  "http-probe": 1,
+  "mtu-probe": 1,
 };
 
 export interface InvestigationProps {

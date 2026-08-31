@@ -147,6 +147,83 @@ export const WORLD_CATALOGUE: WorldCatalogueEntry[] = [
     familyHint: "phase-change",
     description: "Harder non-stationary miss mix.",
   },
+  {
+    id: "nw-dash-b2-a",
+    title: "The dashboard will not load (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-01",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-icmp"],
+    familyHint: "path-diagnosis",
+    description: "A production HTTP dashboard stopped loading. Probe the simulated path; the catalogue does not name the fault.",
+  },
+  {
+    id: "nw-dash-b2-b",
+    title: "East office outage (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-02",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-dns-intro"],
+    familyHint: "path-diagnosis",
+    description: "One office cannot reach the operations dashboard. Differential probes are available.",
+  },
+  {
+    id: "nw-dash-b2-c",
+    title: "Support ticket after the change window (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-03",
+    difficultyBand: 2,
+    conceptIds: ["net-ip", "net-tcp-state"],
+    familyHint: "path-diagnosis",
+    description: "A change window ended. The dashboard did not come back. Diagnose from evidence.",
+  },
+  {
+    id: "nw-dash-b2-d",
+    title: "Warehouse report (band 2)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-morning-04",
+    difficultyBand: 2,
+    conceptIds: ["net-cidr", "net-icmp"],
+    familyHint: "path-diagnosis",
+    description: "Remote warehouse cannot load the dashboard. Same seed always replays the same hidden path.",
+  },
+  {
+    id: "nw-dash-b4-a",
+    title: "The dashboard will not load (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-01",
+    difficultyBand: 4,
+    conceptIds: ["net-ip", "net-mtu"],
+    familyHint: "path-diagnosis",
+    description: "Harder path diagnosis: more alive distractors, same probe set.",
+  },
+  {
+    id: "nw-dash-b4-b",
+    title: "Conflicting rumours (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-02",
+    difficultyBand: 4,
+    conceptIds: ["net-dns-intro", "net-middlebox"],
+    familyHint: "path-diagnosis",
+    description: "Overnight notes mention resolver, firewall, cabling, and jumbo frames. Only one of them is true.",
+  },
+  {
+    id: "nw-dash-b4-c",
+    title: "NOC annex (band 4)",
+    domainId: "networking",
+    templateId: "path-diagnosis",
+    seed: "ops-night-03",
+    difficultyBand: 4,
+    conceptIds: ["net-icmp", "net-tcp-state"],
+    familyHint: "path-diagnosis",
+    description: "Tighter reasoning, not hidden evidence. Every probe still exists.",
+  },
 ];
 
 export function catalogueEntry(id: string): WorldCatalogueEntry | undefined {
@@ -175,11 +252,65 @@ export interface WorldSearch {
   band: number;
 }
 
+export interface WorldCoordinates {
+  domainId: string;
+  templateId: string;
+  seed: string;
+  difficultyBand: number;
+}
+
+/**
+ * Legal domain/template pairs the launcher may emit. Templates belong to
+ * exactly one domain; the Cartesian product of independent selects is not
+ * a valid API.
+ */
+export const DOMAIN_TEMPLATES: Readonly<Record<string, readonly string[]>> = {
+  "cpu-memory": ["regression-diagnosis"],
+  networking: ["path-diagnosis"],
+};
+
+export function templatesForDomain(domainId: string): readonly string[] {
+  return DOMAIN_TEMPLATES[domainId] ?? [];
+}
+
+export function defaultTemplateForDomain(domainId: string): string {
+  return templatesForDomain(domainId)[0] ?? "regression-diagnosis";
+}
+
+/** Drop a leading `domain/` prefix so evidence records and catalogue entries share a key. */
+export function shortTemplateId(templateId: string): string {
+  const i = templateId.lastIndexOf("/");
+  return i >= 0 ? templateId.slice(i + 1) : templateId;
+}
+
+export function isSupportedWorldPair(domainId: string, templateId: string): boolean {
+  return templatesForDomain(domainId).includes(shortTemplateId(templateId));
+}
+
+export function worldLaunchPairs(): ReadonlyArray<{ domainId: string; templateId: string }> {
+  return Object.entries(DOMAIN_TEMPLATES).flatMap(([domainId, templates]) =>
+    templates.map((templateId) => ({ domainId, templateId })),
+  );
+}
+
+/**
+ * Canonical World identity. Completing cpu-memory/foo@3 must not complete
+ * networking/foo@3. Evidence records store composite templateIds
+ * (`domain/template`); catalogue entries store the short form — both hash equal.
+ */
+export function worldCoordinateKey(coords: WorldCoordinates): string {
+  return `${coords.domainId}/${shortTemplateId(coords.templateId)}#${coords.seed}@${coords.difficultyBand}`;
+}
+
 export function parseWorldSearch(search: Record<string, unknown>): WorldSearch {
   const domain = typeof search.domain === "string" && search.domain ? search.domain : "cpu-memory";
-  const template = typeof search.template === "string" && search.template ? search.template : "regression-diagnosis";
+  const rawTemplate = typeof search.template === "string" && search.template ? search.template : "";
+  const requested = shortTemplateId(rawTemplate);
+  const allowed = templatesForDomain(domain);
+  const template = allowed.includes(requested) ? requested : defaultTemplateForDomain(domain);
   const seed = typeof search.seed === "string" && search.seed ? search.seed : "first-world";
   const raw = search.band;
   const band = Math.min(5, Math.max(1, Math.round(Number(raw ?? 3) || 3)));
   return { domain, template, seed, band };
 }
+

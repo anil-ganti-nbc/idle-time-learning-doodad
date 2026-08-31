@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "templateId": "networking/path-diagnosis",
+  "title": "One Service, Many Theories",
+  "domainId": "networking",
+  "concepts": [
+    {
+      "id": "net-tcp-state",
+      "tier": 2
+    },
+    {
+      "id": "net-socket-api",
+      "tier": 1
+    }
+  ],
+  "prerequisiteConceptIds": [
+    "net-ip",
+    "net-icmp"
+  ],
+  "objective": "Diagnose why the dashboard path failed by probing the simulated network, then commit to exactly one root cause.",
+  "seed": "golden-net-port-closed-2-38",
+  "difficulty": {
+    "band": 2,
+    "relevantVariables": 5,
+    "distractorHypotheses": 2,
+    "causalDepth": 2,
+    "observability": 0.74,
+    "minInvestigations": 2
+  },
+  "briefing": "A user in the NOC annex cannot open the operations dashboard at dash.ops.test.\n\nThe client under investigation is supposed to reach dash.ops.test on TCP/443. An alternate service exists for differential checks.\n\nInspect the path, gather discriminating evidence, and commit to one root cause.",
+  "hidden": {
+    "causeId": "port-closed",
+    "parameters": {
+      "client": {
+        "iface": "eth0",
+        "ifaceUp": true,
+        "ip": "192.168.10.22",
+        "prefixLen": 24,
+        "defaultRoute": "192.168.10.1",
+        "dnsServer": "192.168.10.53"
+      },
+      "nodes": [
+        {
+          "id": "gateway",
+          "role": "gateway",
+          "ip": "192.168.10.1",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "dns",
+          "role": "dns",
+          "ip": "192.168.10.53",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "router",
+          "role": "router",
+          "ip": "198.51.100.1",
+          "up": true,
+          "tcpPorts": {}
+        },
+        {
+          "id": "target",
+          "role": "service",
+          "ip": "203.0.113.88",
+          "up": true,
+          "tcpPorts": {
+            "443": "closed"
+          }
+        },
+        {
+          "id": "alt",
+          "role": "service",
+          "ip": "203.0.113.94",
+          "up": true,
+          "tcpPorts": {
+            "443": "open"
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": "client-gateway",
+          "a": "client",
+          "b": "gateway",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "client-dns",
+          "a": "client",
+          "b": "dns",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "gateway-dns",
+          "a": "gateway",
+          "b": "dns",
+          "latencyMs": 1,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "gateway-router",
+          "a": "gateway",
+          "b": "router",
+          "latencyMs": 8,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "router-target",
+          "a": "router",
+          "b": "target",
+          "latencyMs": 12,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        },
+        {
+          "id": "router-alt",
+          "a": "router",
+          "b": "alt",
+          "latencyMs": 12,
+          "loss": 0,
+          "mtu": 1500,
+          "blackhole": false
+        }
+      ],
+      "firewall": [],
+      "dns": {
+        "records": {
+          "dash.ops.test": "203.0.113.88",
+          "status.ops.test": "203.0.113.94"
+        },
+        "nxdomain": []
+      },
+      "hostname": "dash.ops.test",
+      "altHostname": "status.ops.test",
+      "targetId": "target",
+      "altId": "alt",
+      "targetPort": 443,
+      "pingSampleSize": 10,
+      "lossSeed": "loss-862397",
+      "familyId": "port-closed",
+      "variantLabel": "443-closed"
+    }
+  },
+  "actions": [
+    {
+      "id": "interfaces",
+      "kind": "inspect",
+      "label": "Show interfaces",
+      "description": "Link state, address, and prefix on the client NIC."
+    },
+    {
+      "id": "routes",
+      "kind": "inspect",
+      "label": "Show route table",
+      "description": "Local subnet and default route as installed on the client."
+    },
+    {
+      "id": "ping-gateway",
+      "kind": "measure",
+      "label": "Ping gateway",
+      "description": "ICMP echo to the configured default next hop."
+    },
+    {
+      "id": "ping-ip",
+      "kind": "measure",
+      "label": "Ping target IP",
+      "description": "ICMP echo sample to the service address (not the hostname)."
+    },
+    {
+      "id": "dns-lookup",
+      "kind": "measure",
+      "label": "DNS lookup",
+      "description": "Resolve the service hostname via the configured resolver."
+    },
+    {
+      "id": "ping-hostname",
+      "kind": "measure",
+      "label": "Ping hostname",
+      "description": "Resolve, then ICMP echo to whatever address DNS returned."
+    },
+    {
+      "id": "traceroute",
+      "kind": "measure",
+      "label": "Traceroute to target",
+      "description": "Hop-by-hop ICMP TTL sketch toward the service address."
+    },
+    {
+      "id": "tcp-connect",
+      "kind": "measure",
+      "label": "TCP connect",
+      "description": "TCP handshake to the service port on the target and the alternate host."
+    },
+    {
+      "id": "http-probe",
+      "kind": "run",
+      "label": "HTTP probe by hostname",
+      "description": "Resolve the dashboard name, handshake, then a large GET."
+    },
+    {
+      "id": "mtu-probe",
+      "kind": "measure",
+      "label": "Path MTU probe",
+      "description": "Small vs DF-large ICMP echo to the target address."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "healthy",
+      "label": "Path is healthy",
+      "detail": "Every modelled layer — interface, addressing, default route, gateway, DNS, IP reachability, TCP port, and path MTU — succeeds. The reported outage is outside this network path.",
+      "isTrue": false
+    },
+    {
+      "id": "port-closed",
+      "label": "Target port closed",
+      "detail": "The host is reachable at IP, but the application port is closed and returns TCP RST (connection refused). ICMP echo still succeeds.",
+      "isTrue": true
+    },
+    {
+      "id": "firewall-block",
+      "label": "Path firewall drop",
+      "detail": "An intermediate filter silently drops TCP to the target port. ICMP echo and TCP to the alternate service still succeed, so the block is path-and-port specific, not a dead host.",
+      "isTrue": false
+    }
+  ],
+  "solution": {
+    "correctHypothesisId": "port-closed",
+    "discriminatingActions": [
+      "ping-ip",
+      "tcp-connect"
+    ],
+    "explanation": "The host is reachable at IP, but the application port is closed and returns TCP RST (connection refused). ICMP echo still succeeds."
+  },
+  "meta": {
+    "generatedAt": "generated",
+    "domainVersion": "1.0.0",
+    "engineVersion": "0.1.0"
+  }
+}
