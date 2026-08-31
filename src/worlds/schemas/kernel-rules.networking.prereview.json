@@ -1,0 +1,23 @@
+{
+  "$comment": "AI technical pre-review of kernel-rules.networking.json inventoryVersion 1. Records the review; certifies nothing. Human SME sign-off happens only in kernel-rules.networking.json smeGate.",
+  "reviewerKind": "AI_PRE_REVIEW",
+  "reviewedAt": "2026-08-31",
+  "inventoryVersionReviewed": 1,
+  "domainVersion": "1.0.0",
+  "tally": { "pass": 5, "reword": 0, "retune": 0, "remove": 0, "note": 7 },
+  "dispositions": [
+    { "id": "iface-gate", "verdict": "PASS", "reason": "Down interface emits nothing; config still visible. Sound." },
+    { "id": "on-link-prefix", "verdict": "PASS", "reason": "Connected-route arithmetic is textbook IPv4." },
+    { "id": "default-route-required", "verdict": "PASS", "reason": "LAN vs remote split is the pedagogical point; table size disclosed." },
+    { "id": "gateway-must-answer", "verdict": "PASS", "reason": "First-hop failure plus on-link DNS remaining is the intended discriminator." },
+    { "id": "dns-is-a-packet", "verdict": "PASS", "reason": "Forces hostname vs IP differential. Stub-resolver limits disclosed." },
+    { "id": "rst-vs-drop", "verdict": "PASS", "reason": "Refused vs filtered is the separator; reject-with-icmp omitted on purpose." },
+    { "id": "icmp-loss-samples", "verdict": "PASS", "reason": "Declared pedagogical fiction so loss does not impersonate firewall/DNS." },
+    { "id": "pmtud-blackhole", "verdict": "PASS", "reason": "Silent DF drop is the real phenomenon being taught." },
+    { "id": "ttl-sketch", "verdict": "PASS", "reason": "ICMP traceroute; TCP-only filters correctly invisible here." },
+    { "id": "http-is-stacked", "verdict": "PASS", "reason": "Layered probe is the teaching device." },
+    { "id": "compact-topology", "verdict": "PASS", "reason": "Scope disclosure, not a physics claim." },
+    { "id": "seeded-determinism", "verdict": "PASS", "reason": "Lab contract." }
+  ],
+  "authority": "An AI prepares evidence; it cannot certify teaching physics as human-reviewed. Human sign-off must land in kernel-rules.networking.json smeGate."
+}

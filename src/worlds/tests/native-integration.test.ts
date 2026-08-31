@@ -4,9 +4,9 @@ import { createWorldEngine } from "../create-engine.ts";
 import { WORLD_CATALOGUE } from "../catalogue.ts";
 
 describe("native DAU world integration", () => {
-  it("factory registers cpu-memory and generates catalogue seeds", () => {
+  it("factory registers cpu-memory and networking and generates catalogue seeds", () => {
     const engine = createWorldEngine();
-    assert.deepEqual(engine.domains(), ["cpu-memory"]);
+    assert.deepEqual(engine.domains(), ["cpu-memory", "networking"]);
     for (const entry of WORLD_CATALOGUE) {
       const spec = engine.generate({
         domainId: entry.domainId,
@@ -35,6 +35,22 @@ describe("native DAU world integration", () => {
     const json = JSON.stringify(obs);
     assert.doesNotMatch(json, /causeId/);
     assert.equal(engine.isCorrect(spec, spec.solution.correctHypothesisId), true);
+    assert.ok(engine.explain(spec).length > 20);
+  });
+
+  it("networking path-diagnosis generates, probes, and explains without leaking hidden state", () => {
+    const engine = createWorldEngine();
+    const spec = engine.generate({
+      domainId: "networking",
+      templateId: "path-diagnosis",
+      seed: "ops-morning-01",
+      difficultyBand: 2,
+    });
+    assert.equal(spec.domainId, "networking");
+    assert.equal(spec.hypotheses.filter((h) => h.isTrue).length, 1);
+    const obs = engine.observe(spec, "ping-ip", 0);
+    assert.ok(obs);
+    assert.doesNotMatch(JSON.stringify(obs), /causeId/);
     assert.ok(engine.explain(spec).length > 20);
   });
 });
