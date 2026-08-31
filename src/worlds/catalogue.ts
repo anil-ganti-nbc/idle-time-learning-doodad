@@ -252,12 +252,65 @@ export interface WorldSearch {
   band: number;
 }
 
+export interface WorldCoordinates {
+  domainId: string;
+  templateId: string;
+  seed: string;
+  difficultyBand: number;
+}
+
+/**
+ * Legal domain/template pairs the launcher may emit. Templates belong to
+ * exactly one domain; the Cartesian product of independent selects is not
+ * a valid API.
+ */
+export const DOMAIN_TEMPLATES: Readonly<Record<string, readonly string[]>> = {
+  "cpu-memory": ["regression-diagnosis"],
+  networking: ["path-diagnosis"],
+};
+
+export function templatesForDomain(domainId: string): readonly string[] {
+  return DOMAIN_TEMPLATES[domainId] ?? [];
+}
+
+export function defaultTemplateForDomain(domainId: string): string {
+  return templatesForDomain(domainId)[0] ?? "regression-diagnosis";
+}
+
+/** Drop a leading `domain/` prefix so evidence records and catalogue entries share a key. */
+export function shortTemplateId(templateId: string): string {
+  const i = templateId.lastIndexOf("/");
+  return i >= 0 ? templateId.slice(i + 1) : templateId;
+}
+
+export function isSupportedWorldPair(domainId: string, templateId: string): boolean {
+  return templatesForDomain(domainId).includes(shortTemplateId(templateId));
+}
+
+export function worldLaunchPairs(): ReadonlyArray<{ domainId: string; templateId: string }> {
+  return Object.entries(DOMAIN_TEMPLATES).flatMap(([domainId, templates]) =>
+    templates.map((templateId) => ({ domainId, templateId })),
+  );
+}
+
+/**
+ * Canonical World identity. Completing cpu-memory/foo@3 must not complete
+ * networking/foo@3. Evidence records store composite templateIds
+ * (`domain/template`); catalogue entries store the short form — both hash equal.
+ */
+export function worldCoordinateKey(coords: WorldCoordinates): string {
+  return `${coords.domainId}/${shortTemplateId(coords.templateId)}#${coords.seed}@${coords.difficultyBand}`;
+}
+
 export function parseWorldSearch(search: Record<string, unknown>): WorldSearch {
   const domain = typeof search.domain === "string" && search.domain ? search.domain : "cpu-memory";
-  const fallbackTemplate = domain === "networking" ? "path-diagnosis" : "regression-diagnosis";
-  const template = typeof search.template === "string" && search.template ? search.template : fallbackTemplate;
+  const rawTemplate = typeof search.template === "string" && search.template ? search.template : "";
+  const requested = shortTemplateId(rawTemplate);
+  const allowed = templatesForDomain(domain);
+  const template = allowed.includes(requested) ? requested : defaultTemplateForDomain(domain);
   const seed = typeof search.seed === "string" && search.seed ? search.seed : "first-world";
   const raw = search.band;
   const band = Math.min(5, Math.max(1, Math.round(Number(raw ?? 3) || 3)));
   return { domain, template, seed, band };
 }
+

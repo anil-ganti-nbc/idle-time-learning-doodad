@@ -31,6 +31,19 @@ try {
   await page.getByText("Investigate a system").first().waitFor({ timeout: 20_000 });
   console.log("✔ catalogue rendered");
 
+  const domainSelect = page.locator('select[name="domain"]');
+  const templateSelect = page.locator('select[name="template"]');
+  await domainSelect.waitFor({ timeout: 10_000 });
+  const optionValues = async (loc) => loc.locator("option").evaluateAll((opts) => opts.map((o) => o.value));
+  const cpuTemplates = await optionValues(templateSelect);
+  if (cpuTemplates.includes("path-diagnosis")) fail("cpu-memory launcher offered path-diagnosis");
+  if (!cpuTemplates.includes("regression-diagnosis")) fail("cpu-memory launcher missing regression-diagnosis");
+  await domainSelect.selectOption("networking");
+  const netTemplates = await optionValues(templateSelect);
+  if (netTemplates.includes("regression-diagnosis")) fail("networking launcher offered regression-diagnosis");
+  if (!netTemplates.includes("path-diagnosis")) fail("networking launcher missing path-diagnosis");
+  console.log("✔ launcher offers only valid domain/template pairs");
+
   const play = `${BASE}worlds/play?domain=cpu-memory&template=regression-diagnosis&seed=first-world&band=3`;
   await page.goto(play, { waitUntil: "domcontentloaded" });
   await page.locator("#actions").waitFor({ timeout: 20_000 });

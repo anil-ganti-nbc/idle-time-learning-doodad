@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createWorldEngine } from "../create-engine.ts";
-import { WORLD_CATALOGUE } from "../catalogue.ts";
+import { WORLD_CATALOGUE, worldLaunchPairs } from "../catalogue.ts";
 
 describe("native DAU world integration", () => {
   it("factory registers cpu-memory and networking and generates catalogue seeds", () => {
@@ -52,5 +52,19 @@ describe("native DAU world integration", () => {
     assert.ok(obs);
     assert.doesNotMatch(JSON.stringify(obs), /causeId/);
     assert.ok(engine.explain(spec).length > 20);
+  });
+
+  it("every launcher pair generates a sealed world", () => {
+    const engine = createWorldEngine();
+    for (const pair of worldLaunchPairs()) {
+      const spec = engine.generate({
+        domainId: pair.domainId,
+        templateId: pair.templateId,
+        seed: `launch-${pair.domainId}`,
+        difficultyBand: 2,
+      });
+      assert.equal(spec.domainId, pair.domainId);
+      assert.equal(spec.templateId, `${pair.domainId}/${pair.templateId}`);
+    }
   });
 });
